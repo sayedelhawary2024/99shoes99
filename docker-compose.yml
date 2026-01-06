@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  mongo:
+    image: mongo:latest
+    container_name: mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+  auth-service:
+    build: ./auth-service
+    container_name: auth-service
+    ports:
+      - "3001:3001"  # للـ testing فقط، الفرونت هيروح عليه عبر nginx
+    depends_on:
+      - mongo
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/authdb
+      - JWT_SECRET=super_secret_jwt_key_2026
+      - PORT=3001
+    restart: unless-stopped
+
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    ports:
+      - "3002:3002"  # للـ testing فقط
+    depends_on:
+      - mongo
+    environment:
+      - MONGO_URI=mongodb://mongo:27017/productdb
+      - JWT_SECRET=super_secret_jwt_key_2026
+      - PORT=3002
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: shoe-frontend
+    ports:
+      - "80:80"  # الموقع كله هيفتح على http://localhost أو http://localhost:80
+    depends_on:
+      - auth-service
+      - product-service
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
